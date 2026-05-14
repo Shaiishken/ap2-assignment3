@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	paymentpb "github.com/Shaiishken/assignment-proto/paymentpb"
 
@@ -18,12 +19,22 @@ func NewPaymentGRPC(conn *grpc.ClientConn) *PaymentGRPC {
 	}
 }
 
-func (p *PaymentGRPC) ProcessPayment(ctx context.Context, orderID string, amount int64) (string, error) {
+func (p *PaymentGRPC) ProcessPayment(
+	ctx context.Context,
+	orderID string,
+	amount int64,
+) (string, error) {
 
-	res, err := p.client.ProcessPayment(ctx, &paymentpb.PaymentRequest{
-		OrderId: orderID,
-		Amount:  amount,
-	})
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	res, err := p.client.ProcessPayment(
+		ctx,
+		&paymentpb.PaymentRequest{
+			OrderId: orderID,
+			Amount:  amount,
+		},
+	)
 
 	if err != nil {
 		return "", err

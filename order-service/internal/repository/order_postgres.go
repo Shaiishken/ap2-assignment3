@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"assignment/internal/domain"
 
@@ -49,20 +48,31 @@ func (r *OrderPostgresRepository) Update(ctx context.Context, order *domain.Orde
 
 func (r *OrderPostgresRepository) GetByID(ctx context.Context, id string) (*domain.Order, error) {
 
-	row := r.db.QueryRowContext(ctx,
+	row := r.db.QueryRowContext(
+		ctx,
 		"SELECT id, customer_id, item_name, amount, status, created_at FROM orders WHERE id=$1",
 		id,
 	)
 
 	var o domain.Order
-	var created time.Time
 
-	err := row.Scan(&o.ID, &o.CustomerID, &o.ItemName, &o.Amount, &o.Status, &created)
-	if err != nil {
+	err := row.Scan(
+		&o.ID,
+		&o.CustomerID,
+		&o.ItemName,
+		&o.Amount,
+		&o.Status,
+		&o.CreatedAt,
+	)
+
+	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 
-	o.CreatedAt = created
+	if err != nil {
+		return nil, err
+	}
+
 	return &o, nil
 }
 
